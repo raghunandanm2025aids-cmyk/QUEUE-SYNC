@@ -1,44 +1,51 @@
-
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerschema } from "../components/Formschema/registerschema";
 import API from "../components/api";
 
-
 function Register() {
-    const navigate = useNavigate();
-    const { register, handleSubmit, formState: { errors } } = useForm({
-        resolver: zodResolver(registerschema)
-    })
-    const onSubmitdata = async (data) => {
-        try {
-            console.log("success")
-            const response = await API.post("/api/user/register", data)
+  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+    resolver: zodResolver(registerschema),
+  });
 
-            if (response.data.success === true) {
-                alert("registered successful")
-                navigate("/login", { state: data })
-            }
-        } catch (error) {
-            console.log(error.response.data)
-        }
+  async function submit(form) {
+    setError("");
+    try {
+      const { data } = await API.post("/auth/register", form);
+      localStorage.setItem("queuesync-token", data.data.token);
+      localStorage.setItem("queuesync-user", JSON.stringify(data.data.user));
+      navigate("/dashboard");
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Could not create an account.");
     }
-    return (
-        <div>
-            <h1> Register page </h1>
-            <form onSubmit={handleSubmit(onSubmitdata)}>
-                <input type="text" placeholder="Enter username" name="username" {...register("name")} />
-                <p>{errors.name?.message}</p>
-                <input type="password" placeholder="Enter password" name="password" {...register("password")} />
-                <p>{errors.password?.message}</p>
-                <input type="email" placeholder="Enter email" name="email" {...register("email")} />
-                <p>{errors.email?.message}</p>
-                <input type="number" placeholder="Enter age" name="numbercd"  {...register("age")} />
-                <p>{errors.age?.message}</p>
-                <button type="submit">Login</button>
-            </form>
-        </div>
-    )
+  }
+
+  return (
+    <main className="auth-page">
+      <form className="auth-form-wrap" onSubmit={handleSubmit(submit)}>
+        <Link className="brand" to="/register"><span className="brand-mark">Q</span> QueueSync</Link>
+        <h2>Create account</h2>
+        <label htmlFor="name">Name</label>
+        <input id="name" autoComplete="name" {...register("name")} />
+        {errors.name && <p className="form-error">{errors.name.message}</p>}
+        <label htmlFor="email">Email</label>
+        <input id="email" type="email" autoComplete="email" {...register("email")} />
+        {errors.email && <p className="form-error">{errors.email.message}</p>}
+        <label htmlFor="password">Password</label>
+        <input id="password" type="password" autoComplete="new-password" {...register("password")} />
+        {errors.password && <p className="form-error">{errors.password.message}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="button button-primary button-full" disabled={isSubmitting}>
+          {isSubmitting ? "Creating account..." : "Create account"}
+        </button>
+        <p className="auth-switch">Have an account? <Link to="/login">Sign in</Link></p>
+      </form>
+    </main>
+  );
 }
+
 export default Register;
